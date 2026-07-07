@@ -1,51 +1,50 @@
 # Security Model — CodeScope
 
-CodeScope is designed from the ground up to support a local-first, privacy-respecting threat model. It will treat repository contents as untrusted inputs and ensure developer secrets and source code are protected.
+CodeScope is designed from the ground up to support a local-first, privacy-respecting threat model. It treats repository contents as untrusted inputs and ensures developer secrets and source code are protected.
 
 ---
 
-## 1. Sprint 0 Status
+## 1. Project Status & Security Controls
 
-### 1.1 Implemented in Sprint 0
-* **Minimal CLI:** The codebase contains a foundation CLI structure providing only informational command outputs.
-* **Help and Version Commands:** Running the CLI with `--help` or `version` prints basic static content.
-* **No Import Side Effects:** Importing the `codescope` Python library produces no filesystem or network side effects.
-* **No Active Core Engine:** No scanner, parser, catalog indexer, or cloud provider is implemented or active.
-* **No Runtime Modifications:** CodeScope does not write or modify any files on the host repository.
+### 1.1 Implemented in Sprint 1A
+* **Secure Root Validation:** Rejects directory-symlink roots. Resolves target paths to canonical absolute paths (`Path.resolve(strict=True)`) and maps filesystem errors to controlled error types.
+* **Read-Only Scanner:** The repository scanner is completely read-only. It performs no write operations, executes no shell commands, and does not require or perform network access.
+* **Directory Escape & Traversal Prevention:** Enforces boundary checks by verifying that resolved canonical file paths reside strictly inside the repository root directory.
+* **Symlink Exclusion:** Directory and file symlinks encountered during traversal are not followed or read, and are marked as skipped in the report.
+* **Mandatory Exclusions:** Hardcoded case-insensitive exclusions are applied with highest priority, filtering folders (e.g., `.git`, `node_modules`, `.venv`, cache/build paths) and sensitive files (e.g., `.env`, private keys, certificates).
+* **Ignore Engine:** Integrates root-level `.gitignore` and `.codescopeignore` pattern matching. Rules from `.codescopeignore` cannot override `.gitignore` exclusions, and negation rules cannot unignore mandatory exclusions. Nested ignore configurations are not supported.
+* **File-Size & Binary Filtering:** Files exceeding 2 MiB are skipped as `oversized`. Files containing null-bytes (`\x00`) in their first 1024 bytes are skipped as `binary`.
+* **TOCTOU & Fingerprint Integrity:** Hashing and validation are executed securely on a single opened file descriptor (`os.open` with `O_NOFOLLOW` / `O_BINARY` flags where supported). If `O_NOFOLLOW` is not supported by the platform (e.g., Windows), the scanner utilizes alternate defense mechanisms: reparse point attribute checks, strict identity verification, and post-hashing `lstat()` path validation. To guarantee that a path has not been replaced during traversal, metadata checks compare `st_size`, mode, and nanosecond modification times (`st_mtime_ns`).
+* **Fail-Closed Stable Identity Policy:** The scanner requires stable file identity credentials (`st_dev` and `st_ino` must be positive integers). If a filesystem fails to provide stable and unique identity stats, the file is skipped under the `changed_during_scan` classification. While this fail-closed policy may result in false-negatives on certain weak or legacy filesystems, it ensures strict security constraints are met.
+* **Deterministic Scan Reports:** Returns scanned files and skipped entries sorted by POSIX relative paths.
 
-### 1.2 Planned Mandatory Controls for Future Sprints
-All planned processing, indexing, and search components will be required to strictly enforce the security mitigations outlined below.
+### 1.2 Windows Reparse Point and Identity Limits
+On Windows platforms, filesystem device/inode values (`st_dev` and `st_ino`) may not always be populated or unique depending on the underlying drive type (e.g., FAT32 or certain virtual mounts). To compensate, CodeScope queries Windows file attributes on all stats (`st_file_attributes`) and checks for the reparse point flag (`FILE_ATTRIBUTE_REPARSE_POINT`). Any file marked with this attribute is skipped to prevent directory junctions or symlink bypasses.
 
 ---
 
-## 2. Future Threat Landscape & Mandatory Mitigations
+## 2. Threat Landscape & Mitigations
 
 ### 2.1 Untrusted Repository Input
-Future indexing components must treat arbitrary, third-party source-code repositories as untrusted input.
-* **No Code Execution:** When implemented, CodeScope must scan, parse, and read repository files strictly as read-only text. It must never execute the scanned code or compile the project.
-* **No Command Injection:** The future execution path is required to never run system shell commands based on file names, class names, or content metadata.
-* **Comment Safety:** Indexed comments, markdown files, and string literals must be treated as data, not instructions. They must not escape the parser or serve as executable tool instructions.
+The repository scanner treats arbitrary source-code files as untrusted inputs.
+* **No Code Execution:** CodeScope reads files strictly as read-only text. It never executes or compiles scanned code.
+* **No Command Injection:** The scanner never executes system shell commands.
+* **Comment Safety:** Comments, markdown files, and string literals are ignored by the scanner and treated strictly as data.
 
 ### 2.2 Directory Escape and Path Traversal
-* **Boundary Validation:** The future scanner is required to enforce strict boundary validation checking that every file path resolved is lexicographically and physically inside the target repository root.
-* **Symlink Restriction:** Symlinks pointing outside the repository root must be ignored. The future scanner must reject symlink escapes and must not traverse symlinks unless they point to a target inside the repository boundary.
-* **Canonicalization:** All paths must be canonicalized (e.g., using `Path.resolve()`) before boundary verification to prevent `../` traversal tricks.
+* **Boundary Validation:** The scanner enforces a strict boundary validation checking that every file path resolved is lexicographically and physically inside the target repository root.
+* **Canonicalization:** All paths are canonicalized before boundary verification to prevent traversal tricks.
 
 ### 2.3 Intellectual Property & Secret Exclusions
-* **Secret & Credential Exclusion:** When implemented, CodeScope must actively block the indexing of files likely to contain secrets (e.g., `.env`, keyfiles, certificates).
-* **Configurable Ignores:** The future scanner must respect `.codescopeignore` and `.gitignore` at the repository root. Any matching paths must be excluded from parsing and database cataloging.
-* **Binary and Oversized File Rejection:** To prevent resource exhaustion and data leaks, the future scanner is required to reject non-text binary files (via signature checking) and files exceeding a configured size threshold (default 1MB).
-
-### 2.4 Diagnostic Safety
-* **Redacted Logs:** Future logs stored in `.codescope/` must be redacted to ensure they do not contain raw source-code tokens, environment variables, or secrets.
-* **Offline Testing:** Unit tests must remain completely deterministic and run without requiring live network access or external APIs.
+* **Secret & Credential Exclusion:** CodeScope actively blocks indexing of files likely to contain secrets.
+* **Configurable Ignores:** The scanner respects `.codescopeignore` and `.gitignore` at the repository root.
 
 ---
 
 ## 3. Storage and Writes
 
-When repository indexing is implemented, all generated repository-local state and file writes must be strictly confined to a single directory at the root of the scanned repository:
+All future file writes by CodeScope will be strictly confined to a single directory at the root of the scanned repository:
 ```text
 <repository-root>/.codescope/
 ```
-No global configuration should be written to the home directory or system locations unless explicitly configured by the user. The `.codescope/` directory will be automatically added to the `.gitignore` check.
+No global configuration is written to the home directory or system locations in Sprint 1A.

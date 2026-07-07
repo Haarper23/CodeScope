@@ -3,9 +3,10 @@
 This document outlines the planned architecture of the CodeScope local-first search system.
 
 > [!NOTE]
-> **Sprint 0 Status:** The only components implemented in Sprint 0 are the basic CLI infrastructure, project structure, documentation, and the test suite. All other components described below are planned architecture details for future sprints.
->
-> *Note on Configuration:* There is no working runtime configuration system in Sprint 0. Currently, only project and development tool configuration files (such as `pyproject.toml`, `.gitignore`, `.editorconfig`, and GitHub Actions CI configs) exist. The future runtime configuration system is only planned.
+> **Project Status (Sprint 1A):**
+> - **Sprint 0 Foundation:** Merged and complete. Basic CLI structure, project structure, developer environment configuration, and continuous integration pipeline are fully established.
+> - **Sprint 1A (Secure Repository Scanner):** Fully implemented internal component. Traverses the repository directory structure safely, respects ignores, and provides secure fingerprinting checks. It has not yet been wired into a public CLI command.
+> - **All other components** described below (parsing, database indexing, vector catalog, and semantic search) are planned architectural blocks for future sprints.
 
 ---
 
@@ -130,14 +131,17 @@ User Natural-Language Query
 
 ---
 
-## 4. Implemented Sprint 0 Components
+## 4. Implemented Sprint 1A Components
 
-Sprint 0 includes only:
-- **Minimal Python package skeleton**: Empty packages for `domain`, `application`, `infrastructure`, and `presentation`.
-- **Typer CLI**: Core setup and the `version` command reading from a single source of truth.
-- **Version command**: Displays the package version `0.1.0.dev0`.
-- **Tests**: Fully deterministic test suite with 100% code coverage.
-- **CI**: GitHub Actions CI workflow config.
-- **Product, architecture, and security documentation**: Detailed specifications of the project constraints, threat models, and architectural boundaries.
+### 4.1 Sprint 0 Baseline
+- **Minimal Python package skeleton**: Empty directories initialized for clean layer architecture.
+- **Typer CLI**: Command structure implementing `--help` and `version` commands.
+- **Continuous Integration**: GitHub Actions configuration.
 
-*Note on Configuration:* There is no working runtime configuration system implemented in Sprint 0. Only project and development tool configurations are present. The runtime configuration system is a planned future component.
+### 4.2 Sprint 1A Security Hardened Traversal
+- **Domain Layer (`src/codescope/domain/scanning.py`)**: Defines immutable domain models (`ScannedFile`, `SkippedEntry`, `ScanReport`) enforcing path constraints (POSIX form, normalized, no double dots or backslashes), non-negative file size, and 64-character lowercase hexadecimal hash.
+- **Application Layer (`src/codescope/application/scanning.py`)**: Defines `RepositoryScannerPort` and `ScanRepositoryUseCase` delegating execution to infrastructure scanner.
+- **Infrastructure Layer (`src/codescope/infrastructure/scanning`)**:
+  - `IgnoreEngine`: Loads and matches ignore rules from `.gitignore` and `.codescopeignore` securely.
+  - `RepositoryScanner`: Resolves paths canonically, rejects directory symlink roots, prevents traversal directory escape, and skips file/directory symlinks.
+- **TOCTOU Hardening**: Implements a descriptor-based helper using `lstat()`, `os.open()` with `O_NOFOLLOW` / `O_BINARY` where available, `os.fstat()` identity check (inode, dev, mode, size, nanosecond st_mtime_ns), and post-hashing path comparison to protect against file swap attacks.
