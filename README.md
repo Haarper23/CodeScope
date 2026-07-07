@@ -6,9 +6,30 @@ CodeScope is a planned local-first semantic codebase search developer tool. When
 
 ## 1. Project Status & Roadmap
 
-CodeScope is currently in **Sprint 0 (Foundation)**.
-* **Implemented in Sprint 0:** Basic CLI structure, project structure, developer environment configuration, and continuous integration pipeline.
-* **Not Implemented Yet:** Repository scanning, parser logic, SQLite cataloging, LanceDB indexing, embedding generation, or semantic query execution.
+### 1.1 Project Status
+* **Sprint 0 Foundation:** Baseline project structure, continuous integration, CLI foundations, and development environments are merged and complete.
+* **Sprint 1A (Secure Repository Scanner):** Internal secure repository discovery and scanner capability has been fully implemented. Note that the scanner operates as an internal capability and has not yet been exposed via a public CLI command.
+
+### 1.2 Implemented in Sprint 1A
+* **Secure Root Validation:** Resolves paths canonically and rejects directory symlinks.
+* **Read-only Traversal:** Traverses directory structure safely using `os.scandir` without filesystem side effects.
+* **Mandatory Exclusions:** Strict, case-insensitive exclusion rules for system files, sensitive credentials, and build directories.
+* **Root-Level Ignore Files:** Matches ignore patterns defined in `.gitignore` and `.codescopeignore` using `pathspec`.
+* **Symlink & Reparse Point Rejection:** Skips file and directory symlinks/reparse points to prevent traversal attacks.
+* **Boundary Validation:** Enforces strict boundary checks verifying that target paths do not resolve outside the root.
+* **Extension Filtering:** Supports mapping Python, Java, TypeScript, and JavaScript to their source languages.
+* **Size & Binary Rejection:** Rejects files exceeding a 2 MiB constant limit or containing null bytes.
+* **Descriptor-based Streaming SHA-256 Hashing:** Open descriptor handles are used to compute content fingerprints securely.
+* **Changed-During-Scan Detection:** Multi-stage fstat/lstat nanosecond validation (`st_mtime_ns`) checks for TOCTOU modifications.
+* **Deterministic Domain Reports:** Returns immutable scanned and skipped entries sorted deterministically.
+
+### 1.3 Planned Future Scope (Not Implemented Yet)
+* **Public scan/index/status Commands:** The CLI commands have not been wired to the traversal engine.
+* **Nested `.gitignore` support:** Only root-level ignore lists are supported.
+* **Tree-sitter & AST parsing:** No syntax/structural extraction is active.
+* **SQLite catalog database:** Canonical symbol catalog is out-of-scope.
+* **Incremental indexing:** LanceDB and embedding generation are not yet implemented.
+* **Semantic Search & AI synthesis:** Large language model routing is out-of-scope.
 
 ---
 
@@ -22,11 +43,11 @@ Enterprise search tools solve this but usually require transmitting code to a cl
 
 ## 3. Privacy & Security Model
 
-### 3.1 Implemented in Sprint 0 (Current Capabilities)
-* **Informational CLI only:** The current CLI supports only printing the version and help outputs.
-* **No Repository Scanning:** Importing the `codescope` package or running its CLI does not scan or search the workspace filesystem.
-* **No File Modifications:** The CLI does not write to or modify any of the source repository's files.
-* **No Pipeline Components:** Sprint 0 contains no active scanner, parser, catalog indexer, or cloud provider.
+### 3.1 Implemented in Sprint 1A (Current Capabilities)
+* **Informational CLI only:** The CLI interface remains informational (interactive scanning is not exposed via CLI commands in Sprint 1A).
+* **Internal Secure Repository Scanner:** An internal repository scanner is implemented in Sprint 1A, but it is not yet exposed through a public CLI command.
+* **No File Modifications:** The scanner does not write to or modify any of the source repository's files.
+* **No Other Pipeline Components:** Sprint 1A contains no active parser, catalog database, embedding generator, or AI search provider.
 * **No External Communication:** There is no execution path that transmits local source code or metadata to any external service.
 
 ### 3.2 Planned MVP Security & Privacy Principles (Future Requirements)
@@ -114,7 +135,7 @@ pytest
 
 ## 7. CLI Usage
 
-Currently, the CLI supports only informational foundation commands:
+Currently, the CLI supports only informational foundation commands (interactive scanning is not exposed via CLI in Sprint 1A):
 
 ```bash
 # Print root CLI help text
@@ -128,9 +149,22 @@ uv run codescope version
 
 ---
 
-## 8. Current Limitations
+## 8. Project Scope & Limitations
 
-* Does not index repositories.
-* Does not parse source files or AST nodes.
-* Does not generate embeddings or execute semantic search queries.
-* These features will be introduced in subsequent sprints.
+### 8.1 Implemented in Sprint 1A
+* **Secure root validation:** Resolves absolute/canonical paths and rejects directory-symlink roots.
+* **Read-only filesystem scan:** Safe `os.scandir` traversal without any filesystem write/modify operations.
+* **Ignore Engine:** Implements root-level `.gitignore` and `.codescopeignore` rules (including negation).
+* **Mandatory exclusions:** Predefined, override-resistant exclusions for configuration, secret-containing files, and standard cache/build directories.
+* **Symlink rejection:** Ignores and reports file/directory symlinks without following them.
+* **File-size and binary filtering:** Skips files larger than 2 MiB or containing null-bytes.
+* **SHA-256 fingerprints:** Generates a hex SHA-256 digest of file content, verifying that the file did not change during scanning.
+* **Deterministic scan reports:** Returns ScannedFile and SkippedEntry objects sorted by their POSIX relative paths.
+
+### 8.2 Not Implemented Yet (Planned Future Scope)
+* **Nested `.gitignore` support:** Currently, only the root-level ignore files are processed.
+* **Tree-sitter & AST Parsing:** Kept out-of-scope for syntax parsing.
+* **SQLite cataloging:** Database persistence is not yet integrated.
+* **Incremental indexing catalog:** Full indexer pipeline is out of scope.
+* **Public search / index commands:** No interactive search CLI or API is exposed.
+* **Semantic search & Embeddings:** Vector database integration and AI model calling are not yet implemented.
