@@ -6,7 +6,7 @@ CodeScope is a planned local-first semantic codebase search developer tool. When
 
 ## 1. Project Status & Roadmap
 
-CodeScope is currently in **Sprint 0 (Foundation)**. 
+CodeScope is currently in **Sprint 0 (Foundation)**.
 * **Implemented in Sprint 0:** Basic CLI structure, project structure, developer environment configuration, and continuous integration pipeline.
 * **Not Implemented Yet:** Repository scanning, parser logic, SQLite cataloging, LanceDB indexing, embedding generation, or semantic query execution.
 
@@ -14,7 +14,7 @@ CodeScope is currently in **Sprint 0 (Foundation)**.
 
 ## 2. Problem Statement
 
-Modern software development requires developers to spend a substantial amount of time reading, navigating, and understanding codebases. Standard keyword-matching utilities (like `grep` or `ripgrep`) are fast but lack synonym support, conceptual understanding, and structural relationship awareness. 
+Modern software development requires developers to spend a substantial amount of time reading, navigating, and understanding codebases. Standard keyword-matching utilities (like `grep` or `ripgrep`) are fast but lack synonym support, conceptual understanding, and structural relationship awareness.
 
 Enterprise search tools solve this but usually require transmitting code to a cloud environment, introducing intellectual property and privacy risks. CodeScope aims to bridge this gap by providing a fast, secure, local-first search engine running entirely on the user's machine.
 

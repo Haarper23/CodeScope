@@ -49,4 +49,3 @@ When repository indexing is implemented, all generated repository-local state an
 <repository-root>/.codescope/
 ```
 No global configuration should be written to the home directory or system locations unless explicitly configured by the user. The `.codescope/` directory will be automatically added to the `.gitignore` check.
-

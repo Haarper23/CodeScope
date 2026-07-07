@@ -1,10 +1,10 @@
 # Architecture Design — CodeScope
 
-This document outlines the planned architecture of the CodeScope local-first search system. 
+This document outlines the planned architecture of the CodeScope local-first search system.
 
 > [!NOTE]
 > **Sprint 0 Status:** The only components implemented in Sprint 0 are the basic CLI infrastructure, project structure, documentation, and the test suite. All other components described below are planned architecture details for future sprints.
-> 
+>
 > *Note on Configuration:* There is no working runtime configuration system in Sprint 0. Currently, only project and development tool configuration files (such as `pyproject.toml`, `.gitignore`, `.editorconfig`, and GitHub Actions CI configs) exist. The future runtime configuration system is only planned.
 
 ---

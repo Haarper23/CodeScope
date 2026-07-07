@@ -9,7 +9,7 @@ CodeScope needs to store structured relational metadata (e.g., file metadata, sy
 
 ## Decision
 
-We will use SQLite as the **Canonical Catalog** (the structural source of truth) and LanceDB as a **Derived Search Index** (the semantic vector storage). 
+We will use SQLite as the **Canonical Catalog** (the structural source of truth) and LanceDB as a **Derived Search Index** (the semantic vector storage).
 
 All files, AST symbols, and syntax relationships are recorded first in SQLite. LanceDB vector indices are generated from logical text chunks associated with these SQLite records. Crucially, the LanceDB vector store is purely derived, meaning it can be deleted and entirely rebuilt at any time from the canonical SQLite database and the source files.
 
