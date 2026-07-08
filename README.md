@@ -10,6 +10,7 @@ CodeScope is a planned local-first semantic codebase search developer tool. When
 * **Sprint 0 Foundation:** Baseline project structure, continuous integration, CLI foundations, and development environments are merged and complete.
 * **Sprint 1A (Secure Repository Scanner):** Internal secure repository discovery and scanner capability has been fully implemented. Note that the scanner operates as an internal capability and has not yet been exposed via a public CLI command.
 * **Sprint 1B1 (Tree-sitter Parser Foundation):** Tree-sitter parser infrastructure with grammar registry, language adapters, bounded diagnostics, and immutable parse reports. Internal component, not yet wired to scanner or public CLI.
+* **Sprint 1B2 (Symbol Extraction Foundation):** AST-based symbol extraction rules for Python, Java, JavaScript, TypeScript, and TSX files. Internal component, not yet wired to scanner, database, or public CLI.
 
 ### 1.2 Implemented in Sprint 1A
 * **Secure Root Validation:** Resolves paths canonically and rejects directory symlinks.
@@ -33,11 +34,16 @@ CodeScope is a planned local-first semantic codebase search developer tool. When
 * **Language/Extension Validation:** Case-insensitive extension matching with consistency enforcement.
 * **Source Redaction:** Raw source bytes are never logged, stored in domain models, or exposed in exceptions.
 
-### 1.4 Planned Future Scope (Not Implemented Yet)
+### 1.4 Implemented in Sprint 1B2
+* **Symbol Extraction Foundation:** Extracts syntactic symbols (classes, interfaces, records, enums, constructors, methods, functions, and components) inside source files.
+* **TSX Component Heuristics:** Employs heuristics to detect PascalCase component function, arrow, and class representations returning JSX.
+* **Bounded Symbol Records:** Traverses ASTs iteratively up to a limit of 5000 symbols, preventing recursion or memory exhaustion crashes.
+* **Immutable Symbol Reports:** Exposes sorted, fully validated symbol records, deduplicating exact duplicate records.
+
+### 1.5 Planned Future Scope (Not Implemented Yet)
 * **Public scan/index/status Commands:** The CLI commands have not been wired to the traversal engine.
 * **Nested `.gitignore` support:** Only root-level ignore lists are supported.
-* **Symbol extraction:** Function, class, method, and import discovery from parse trees.
-* **Scanner-to-parser pipeline wiring:** Connecting file discovery to parsing.
+* **Scanner-to-parser-to-symbol pipeline wiring:** Connecting scanning to extraction.
 * **SQLite catalog database:** Canonical symbol catalog is out-of-scope.
 * **Incremental indexing:** LanceDB and embedding generation are not yet implemented.
 * **Semantic Search & AI synthesis:** Large language model routing is out-of-scope.
@@ -178,10 +184,15 @@ uv run codescope version
 * **Immutable parse reports:** Domain-level reports with bounded diagnostics, content fingerprint, and root node type.
 * **Source redaction:** Raw source content is never logged, stored in models, or leaked in exceptions.
 
-### 8.3 Not Implemented Yet (Planned Future Scope)
+### 8.3 Implemented in Sprint 1B2
+* **Symbol extraction foundation:** Extracts syntactic symbols (classes, interfaces, records, enums, constructors, methods, functions, and components) inside source files.
+* **TSX Component Heuristics:** Employs heuristics to detect PascalCase component function, arrow, and class representations returning JSX.
+* **Bounded Symbol Records:** Traverses ASTs iteratively up to a limit of 5000 symbols, preventing recursion or memory exhaustion crashes.
+* **Immutable Symbol Reports:** Exposes sorted, fully validated symbol records, deduplicating exact duplicate records.
+
+### 8.4 Not Implemented Yet (Planned Future Scope)
 * **Nested `.gitignore` support:** Currently, only the root-level ignore files are processed.
-* **Symbol extraction:** Function, class, method, and import discovery.
-* **Scanner-to-parser pipeline wiring:** Connecting file discovery to parsing.
+* **Scanner-to-parser-to-symbol pipeline wiring:** Connecting scanning to extraction.
 * **SQLite cataloging:** Database persistence is not yet integrated.
 * **Incremental indexing catalog:** Full indexer pipeline is out of scope.
 * **Public search / index commands:** No interactive search CLI or API is exposed.

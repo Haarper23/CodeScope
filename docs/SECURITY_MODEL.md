@@ -27,7 +27,14 @@ CodeScope is designed from the ground up to support a local-first, privacy-respe
 * **No Code Execution:** The parser reads source bytes as data. It does not execute, compile, evaluate, or interpret any parsed code.
 * **No Network or Shell Access:** The parser makes no network requests, spawns no subprocesses, and creates no temporary files.
 
-### 1.3 Windows Reparse Point and Identity Limits
+### 1.3 Implemented in Sprint 1B2
+* **Bounded Symbol Count:** Symbol extraction limits outputs to 5000 symbols per file (`MAX_SYMBOLS = 5000`). If a file contains more symbols, extraction stops immediately to prevent CPU/memory resource exhaustion, setting the `truncated` flag to `True`.
+* **Iterative Tree Traversal:** Symbol discovery traverses the Tree-sitter syntax tree using an explicit list stack instead of a recursive Python call stack, preventing maximum recursion depth crashes on deeply nested or malformed inputs.
+* **No Source Snippet Leakage:** Symbol records store only symbol names and qualified names (validated to be under 256 and 1024 characters respectively), never storing raw source code snippets or entire source bytes.
+* **Visibility Isolation:** Exposure of visibility levels is bounded to a closed enum (`public`, `private`, `protected`, `unknown`). Mismatched or non-extractable visibilities default safely to `unknown`.
+* **Containment Isolation:** Symbol extraction keeps all Tree-sitter syntax nodes strictly within the infrastructure boundary. Domain models receive only pre-validated, immutable value objects.
+
+### 1.4 Windows Reparse Point and Identity Limits
 On Windows platforms, filesystem device/inode values (`st_dev` and `st_ino`) may not always be populated or unique depending on the underlying drive type (e.g., FAT32 or certain virtual mounts). To compensate, CodeScope queries Windows file attributes on all stats (`st_file_attributes`) and checks for the reparse point flag (`FILE_ATTRIBUTE_REPARSE_POINT`). Any file marked with this attribute is skipped to prevent directory junctions or symlink bypasses.
 
 ---

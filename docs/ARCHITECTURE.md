@@ -2,12 +2,12 @@
 
 This document outlines the planned architecture of the CodeScope local-first search system.
 
-> [!NOTE]
-> **Project Status (Sprint 1B1):**
+> **Project Status (Sprint 1B2):**
 > - **Sprint 0 Foundation:** Merged and complete. Basic CLI structure, project structure, developer environment configuration, and continuous integration pipeline are fully established.
 > - **Sprint 1A (Secure Repository Scanner):** Fully implemented internal component. Traverses the repository directory structure safely, respects ignores, and provides secure fingerprinting checks. It has not yet been wired into a public CLI command.
 > - **Sprint 1B1 (Tree-sitter Parser Foundation):** Tree-sitter parser infrastructure with grammar registry, language adapters, bounded diagnostics, and immutable parse reports. Internal component, not yet wired to scanner or public CLI.
-> - **All other components** described below (symbol extraction, database indexing, vector catalog, and semantic search) are planned architectural blocks for future sprints.
+> - **Sprint 1B2 (Symbol Extraction Foundation):** AST-based symbol extraction rules for Python, Java, JavaScript, TypeScript, and TSX. Internal component, not yet wired to scanner, database, or public CLI.
+> - **All other components** described below (database indexing, vector catalog, and semantic search) are planned architectural blocks for future sprints.
 
 ---
 
@@ -164,3 +164,18 @@ User Natural-Language Query
   - `TreeSitterSourceParser`: Implements `SourceParserPort`. New `Parser` per call. Iterative DFS diagnostic collection (explicit stack, max 100 diagnostics). Deduplicates and sorts diagnostics deterministically. Tree-sitter types never escape this module.
 - **Grammar Packages**: `tree-sitter-python`, `tree-sitter-java`, `tree-sitter-javascript`, `tree-sitter-typescript` (precompiled wheels, no C compilation).
 - **Architecture Decision**: See [ADR-0006](adr/0006-tree-sitter-parser-boundary.md) for the Tree-sitter containment boundary rationale.
+
+### 4.4 Sprint 1B2 Symbol Extraction Foundation
+- **Domain Layer (`src/codescope/domain/symbols.py`)**: Immutable domain models for symbol information:
+  - `SymbolKind`: Enum representing supported classes (`module`, `class`, `interface`, `record`, `enum`, `function`, `async_function`, `method`, `constructor`, `arrow_function`, `type_alias`, `component`).
+  - `SymbolVisibility`: Enum representing access controls (`unknown`, `public`, `private`, `protected`).
+  - `SymbolRecord`: Repositories identifiers, qualified name paths, validation of name sizes, and boundary verification of syntactical spans.
+  - `SymbolExtractionReport`: Unifies parse reports with deterministic list of records, deduplicating exact duplicate records, and tracking a max 5000 records threshold.
+  - `SymbolExtractionError`, `UnsupportedSymbolLanguageError`: Internal typed exceptions.
+- **Application Layer (`src/codescope/application/symbols.py`)**:
+  - `SourceSymbolExtractorPort`: Port interface.
+  - `ExtractSymbolsUseCase`: Orchestrates AST extraction.
+- **Infrastructure Layer (`src/codescope/infrastructure/symbols/`)**:
+  - `TreeSitterSymbolExtractor`: Plugs into parser port, performs AST parsing and delegates walking to rules.
+  - `Language Rules`: Subtree walking utilizing explicit stacks for Python, Java, JS, TS, and TSX files. Applies heuristics to map React Components.
+- **Architecture Decision**: See [ADR-0007](adr/0007-symbol-extraction-boundary.md) for symbol containment boundary rationale.
