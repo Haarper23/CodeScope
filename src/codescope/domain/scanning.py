@@ -24,7 +24,7 @@ class ScanSkipReason(StrEnum):
     CHANGED_DURING_SCAN = "changed_during_scan"
 
 
-def _validate_posix_relative_path(path: str) -> None:
+def validate_posix_relative_path(path: str) -> None:
     if not path:
         raise ValueError("Path cannot be empty")
 
@@ -60,7 +60,7 @@ class ScannedFile:
     content_sha256: str  # lowercase hex string
 
     def __post_init__(self) -> None:
-        _validate_posix_relative_path(self.relative_path)
+        validate_posix_relative_path(self.relative_path)
         if self.size_bytes < 0:
             raise ValueError("File size cannot be negative")
 
@@ -77,7 +77,7 @@ class SkippedEntry:
     def __post_init__(self) -> None:
         # "<root>" is a special allowed placeholder for root traversal errors
         if self.relative_path != "<root>":
-            _validate_posix_relative_path(self.relative_path)
+            validate_posix_relative_path(self.relative_path)
 
 
 @dataclass(frozen=True)
