@@ -9,6 +9,7 @@ CodeScope is a planned local-first semantic codebase search developer tool. When
 ### 1.1 Project Status
 * **Sprint 0 Foundation:** Baseline project structure, continuous integration, CLI foundations, and development environments are merged and complete.
 * **Sprint 1A (Secure Repository Scanner):** Internal secure repository discovery and scanner capability has been fully implemented. Note that the scanner operates as an internal capability and has not yet been exposed via a public CLI command.
+* **Sprint 1B1 (Tree-sitter Parser Foundation):** Tree-sitter parser infrastructure with grammar registry, language adapters, bounded diagnostics, and immutable parse reports. Internal component, not yet wired to scanner or public CLI.
 
 ### 1.2 Implemented in Sprint 1A
 * **Secure Root Validation:** Resolves paths canonically and rejects directory symlinks.
@@ -23,10 +24,20 @@ CodeScope is a planned local-first semantic codebase search developer tool. When
 * **Changed-During-Scan Detection:** Multi-stage fstat/lstat nanosecond validation (`st_mtime_ns`) checks for TOCTOU modifications.
 * **Deterministic Domain Reports:** Returns immutable scanned and skipped entries sorted deterministically.
 
-### 1.3 Planned Future Scope (Not Implemented Yet)
+### 1.3 Implemented in Sprint 1B1
+* **Tree-sitter Runtime:** Parses source bytes using the `tree-sitter` library with precompiled grammar wheels.
+* **Grammar Adapters:** Official grammar packages for Python, Java, JavaScript, TypeScript, and TSX.
+* **Bytes-based Parsing:** Source content is parsed as raw bytes without UTF-8 decode requirement.
+* **Immutable Parse Reports:** Domain-level `ParseReport` with diagnostics, content SHA-256, byte length, and root node type.
+* **Bounded Diagnostics:** Maximum 100 diagnostics per parse, iterative traversal, deterministic ordering.
+* **Language/Extension Validation:** Case-insensitive extension matching with consistency enforcement.
+* **Source Redaction:** Raw source bytes are never logged, stored in domain models, or exposed in exceptions.
+
+### 1.4 Planned Future Scope (Not Implemented Yet)
 * **Public scan/index/status Commands:** The CLI commands have not been wired to the traversal engine.
 * **Nested `.gitignore` support:** Only root-level ignore lists are supported.
-* **Tree-sitter & AST parsing:** No syntax/structural extraction is active.
+* **Symbol extraction:** Function, class, method, and import discovery from parse trees.
+* **Scanner-to-parser pipeline wiring:** Connecting file discovery to parsing.
 * **SQLite catalog database:** Canonical symbol catalog is out-of-scope.
 * **Incremental indexing:** LanceDB and embedding generation are not yet implemented.
 * **Semantic Search & AI synthesis:** Large language model routing is out-of-scope.
@@ -161,9 +172,16 @@ uv run codescope version
 * **SHA-256 fingerprints:** Generates a hex SHA-256 digest of file content, verifying that the file did not change during scanning.
 * **Deterministic scan reports:** Returns ScannedFile and SkippedEntry objects sorted by their POSIX relative paths.
 
-### 8.2 Not Implemented Yet (Planned Future Scope)
+### 8.2 Implemented in Sprint 1B1
+* **Tree-sitter parser foundation:** Parses source bytes into syntax trees using precompiled grammar wheels.
+* **Grammar adapters:** Python, Java, JavaScript, TypeScript, and TSX with case-insensitive extension matching.
+* **Immutable parse reports:** Domain-level reports with bounded diagnostics, content fingerprint, and root node type.
+* **Source redaction:** Raw source content is never logged, stored in models, or leaked in exceptions.
+
+### 8.3 Not Implemented Yet (Planned Future Scope)
 * **Nested `.gitignore` support:** Currently, only the root-level ignore files are processed.
-* **Tree-sitter & AST Parsing:** Kept out-of-scope for syntax parsing.
+* **Symbol extraction:** Function, class, method, and import discovery.
+* **Scanner-to-parser pipeline wiring:** Connecting file discovery to parsing.
 * **SQLite cataloging:** Database persistence is not yet integrated.
 * **Incremental indexing catalog:** Full indexer pipeline is out of scope.
 * **Public search / index commands:** No interactive search CLI or API is exposed.

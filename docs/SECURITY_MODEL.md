@@ -18,7 +18,16 @@ CodeScope is designed from the ground up to support a local-first, privacy-respe
 * **Fail-Closed Stable Identity Policy:** The scanner requires stable file identity credentials (`st_dev` and `st_ino` must be positive integers). If a filesystem fails to provide stable and unique identity stats, the file is skipped under the `changed_during_scan` classification. While this fail-closed policy may result in false-negatives on certain weak or legacy filesystems, it ensures strict security constraints are met.
 * **Deterministic Scan Reports:** Returns scanned files and skipped entries sorted by POSIX relative paths.
 
-### 1.2 Windows Reparse Point and Identity Limits
+### 1.2 Implemented in Sprint 1B1
+* **Parse Input Size Limit:** Source inputs exceeding 2 MiB are rejected with a controlled `SourceParseError`. This is consistent with the scanner's existing file size limit.
+* **Source Content Redaction:** Raw source bytes are never logged, stored in domain models, included in exception messages, or exposed via `repr()`. The `ParseSource` model uses a redacted `__repr__` that shows only byte count.
+* **Precompiled Grammars Only:** Tree-sitter grammars are loaded exclusively from precompiled Python wheel packages. No C compiler is invoked, no arbitrary shared libraries are loaded, and no user-provided grammar files are accepted.
+* **Bounded Diagnostics:** Diagnostic collection is limited to 100 diagnostics per parse to prevent resource exhaustion on adversarial inputs. Collection uses iterative traversal (explicit stack) to avoid Python recursion limits.
+* **Infrastructure Containment:** Tree-sitter `Tree` and `Node` objects are confined to the `infrastructure/parsing/` package. Domain and application layers receive only immutable value objects.
+* **No Code Execution:** The parser reads source bytes as data. It does not execute, compile, evaluate, or interpret any parsed code.
+* **No Network or Shell Access:** The parser makes no network requests, spawns no subprocesses, and creates no temporary files.
+
+### 1.3 Windows Reparse Point and Identity Limits
 On Windows platforms, filesystem device/inode values (`st_dev` and `st_ino`) may not always be populated or unique depending on the underlying drive type (e.g., FAT32 or certain virtual mounts). To compensate, CodeScope queries Windows file attributes on all stats (`st_file_attributes`) and checks for the reparse point flag (`FILE_ATTRIBUTE_REPARSE_POINT`). Any file marked with this attribute is skipped to prevent directory junctions or symlink bypasses.
 
 ---

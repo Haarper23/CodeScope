@@ -3,10 +3,11 @@
 This document outlines the planned architecture of the CodeScope local-first search system.
 
 > [!NOTE]
-> **Project Status (Sprint 1A):**
+> **Project Status (Sprint 1B1):**
 > - **Sprint 0 Foundation:** Merged and complete. Basic CLI structure, project structure, developer environment configuration, and continuous integration pipeline are fully established.
 > - **Sprint 1A (Secure Repository Scanner):** Fully implemented internal component. Traverses the repository directory structure safely, respects ignores, and provides secure fingerprinting checks. It has not yet been wired into a public CLI command.
-> - **All other components** described below (parsing, database indexing, vector catalog, and semantic search) are planned architectural blocks for future sprints.
+> - **Sprint 1B1 (Tree-sitter Parser Foundation):** Tree-sitter parser infrastructure with grammar registry, language adapters, bounded diagnostics, and immutable parse reports. Internal component, not yet wired to scanner or public CLI.
+> - **All other components** described below (symbol extraction, database indexing, vector catalog, and semantic search) are planned architectural blocks for future sprints.
 
 ---
 
@@ -145,3 +146,21 @@ User Natural-Language Query
   - `IgnoreEngine`: Loads and matches ignore rules from `.gitignore` and `.codescopeignore` securely.
   - `RepositoryScanner`: Resolves paths canonically, rejects directory symlink roots, prevents traversal directory escape, and skips file/directory symlinks.
 - **TOCTOU Hardening**: Implements a descriptor-based helper using `lstat()`, `os.open()` with `O_NOFOLLOW` / `O_BINARY` where available, `os.fstat()` identity check (inode, dev, mode, size, nanosecond st_mtime_ns), and post-hashing path comparison to protect against file swap attacks.
+
+### 4.3 Sprint 1B1 Tree-sitter Parser Foundation
+- **Domain Layer (`src/codescope/domain/parsing.py`)**: Immutable domain models for parse results:
+  - `ParseDiagnosticKind`: Enum (`syntax_error`, `missing_node`).
+  - `SourcePoint`: Zero-based row/column (column is byte offset).
+  - `SourceSpan`: Byte range and point range.
+  - `ParseDiagnostic`: Diagnostic kind, node type, and span. No raw source text.
+  - `ParseReport`: Relative path, language, content SHA-256, byte length, root node type, and bounded diagnostics tuple. Derived properties: `has_errors`, `diagnostic_count`, `syntax_error_count`, `missing_node_count`.
+  - `SourceParseError`, `UnsupportedParseLanguageError`: Controlled exceptions that do not leak source content.
+- **Application Layer (`src/codescope/application/parsing.py`)**:
+  - `ParseSource`: Immutable request model (bytes only, 2 MiB limit, redacted repr).
+  - `SourceParserPort`: Protocol for parsing (no Tree-sitter imports).
+  - `ParseSourceUseCase`: Delegates to port.
+- **Infrastructure Layer (`src/codescope/infrastructure/parsing/`)**:
+  - `TreeSitterLanguageRegistry`: Maps (SourceLanguage, extension) to Tree-sitter `Language` objects from precompiled grammar wheels. Supports Python, Java, JavaScript, TypeScript, and TSX. TypeScript and TSX are separate grammars. Case-insensitive extension matching. Validates language/extension consistency.
+  - `TreeSitterSourceParser`: Implements `SourceParserPort`. New `Parser` per call. Iterative DFS diagnostic collection (explicit stack, max 100 diagnostics). Deduplicates and sorts diagnostics deterministically. Tree-sitter types never escape this module.
+- **Grammar Packages**: `tree-sitter-python`, `tree-sitter-java`, `tree-sitter-javascript`, `tree-sitter-typescript` (precompiled wheels, no C compilation).
+- **Architecture Decision**: See [ADR-0006](adr/0006-tree-sitter-parser-boundary.md) for the Tree-sitter containment boundary rationale.
