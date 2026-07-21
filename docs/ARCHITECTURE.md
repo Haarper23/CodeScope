@@ -2,12 +2,13 @@
 
 This document outlines the planned architecture of the CodeScope local-first search system.
 
-> **Project Status (Sprint 1B2):**
+> **Project Status (Sprint 1C):**
 > - **Sprint 0 Foundation:** Merged and complete. Basic CLI structure, project structure, developer environment configuration, and continuous integration pipeline are fully established.
-> - **Sprint 1A (Secure Repository Scanner):** Fully implemented internal component. Traverses the repository directory structure safely, respects ignores, and provides secure fingerprinting checks. It has not yet been wired into a public CLI command.
-> - **Sprint 1B1 (Tree-sitter Parser Foundation):** Tree-sitter parser infrastructure with grammar registry, language adapters, bounded diagnostics, and immutable parse reports. Internal component, not yet wired to scanner or public CLI.
-> - **Sprint 1B2 (Symbol Extraction Foundation):** AST-based symbol extraction rules for Python, Java, JavaScript, TypeScript, and TSX. Internal component, not yet wired to scanner, database, or public CLI.
-> - **All other components** described below (database indexing, vector catalog, and semantic search) are planned architectural blocks for future sprints.
+> - **Sprint 1A (Secure Repository Scanner):** Fully implemented internal component. Traverses the repository directory structure safely, respects ignores, and provides secure fingerprinting checks.
+> - **Sprint 1B1 (Tree-sitter Parser Foundation):** Tree-sitter parser infrastructure with grammar registry, language adapters, bounded diagnostics, and immutable parse reports.
+> - **Sprint 1B2 (Symbol Extraction Foundation):** AST-based symbol extraction rules for Python, Java, JavaScript, TypeScript, and TSX.
+> - **Sprint 1C (Internal Indexing Pipeline):** Scanner-Reader-Parser-Symbol internal orchestrator. Includes TOCTOU file descriptor checks, root/parent/file symlink and reparse point fail-closed checks, double reconciliation, and bounded safe error codes.
+> - **All other components** described below (SQLite database indexing, vector catalog, and semantic search) are planned architectural blocks for future sprints.
 
 ---
 
@@ -179,3 +180,17 @@ User Natural-Language Query
   - `TreeSitterSymbolExtractor`: Plugs into parser port, performs AST parsing and delegates walking to rules.
   - `Language Rules`: Subtree walking utilizing explicit stacks for Python, Java, JS, TS, and TSX files. Applies heuristics to map React Components.
 - **Architecture Decision**: See [ADR-0007](adr/0007-symbol-extraction-boundary.md) for symbol containment boundary rationale.
+
+### 4.5 Sprint 1C Internal Indexing Pipeline
+- **Domain Layer (`src/codescope/domain/indexing.py`)**: Immutable models for file outcomes and pipeline runs:
+  - `FileIndexStatus`: Enum (`indexed`, `skipped`, `parse_failed`, `symbol_extraction_failed`, `changed_during_index`, `unsupported_language`, `read_failed`).
+  - `IndexedFileRecord`: Single-file outcome model. Enforces strict `error_code` validation matching `r"^[a-z][a-z0-9_]{0,63}$"`. Guarantees no raw bytes or absolute paths enter domain objects.
+  - `IndexPipelineReport`: Immutable repository summary containing sorted, deduplicated `IndexedFileRecord` entries, derived symbol and failure counts, and safe `root_name`.
+- **Application Layer (`src/codescope/application/indexing.py`)**:
+  - `ReadSourceResult`: Redacted content model holding transient bytes and SHA-256 fingerprint.
+  - `SourceContentReaderPort`: Protocol for secure byte reads.
+  - `IndexRepositoryUseCase`: Orchestrates execution sequence (Scanner -> Reader -> Parser -> Extractor). Performs second-pass hash and size reconciliation before parsing.
+- **Infrastructure Layer (`src/codescope/infrastructure/indexing/`)**:
+  - `SourceContentReader`: Secure TOCTOU reader. Validates root, parent directory chain, and final file components with `lstat()` for symlinks and Windows reparse points (`FILE_ATTRIBUTE_REPARSE_POINT`) before resolving. Employs open descriptor handles (`O_NOFOLLOW` / `O_BINARY`) with pre/post `fstat`/`lstat` identity checks.
+  - `IndexingPipeline`: High-level infrastructure entry point configuring ports.
+- **Architecture Decision**: See [ADR-0008](adr/0008-internal-indexing-pipeline.md) for internal indexing pipeline boundary rationale.
