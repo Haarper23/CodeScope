@@ -1,14 +1,14 @@
 # 0008 — Internal Indexing Pipeline Boundary
 
-**Status:** Accepted  
-**Date:** 2026-07-22  
-**Sprint:** 1C  
+**Status:** Accepted
+**Date:** 2026-07-22
+**Sprint:** 1C
 
 ---
 
 ## Context
 
-Sprint 1A implemented the secure repository scanner (`RepositoryScanner`), Sprint 1B1 introduced the Tree-sitter parser infrastructure (`TreeSitterSourceParser`), and Sprint 1B2 established syntactic symbol extraction (`TreeSitterSymbolExtractor`). 
+Sprint 1A implemented the secure repository scanner (`RepositoryScanner`), Sprint 1B1 introduced the Tree-sitter parser infrastructure (`TreeSitterSourceParser`), and Sprint 1B2 established syntactic symbol extraction (`TreeSitterSymbolExtractor`).
 
 Sprint 1C wires these internal components into a cohesive, secure internal indexing pipeline (`IndexRepositoryUseCase` / `IndexingPipeline`). The design must enforce boundary containment, protect against TOCTOU race conditions, reject symlinks and Windows reparse points fail-closed across all path components, sanitize domain reports from raw source code or absolute paths, and restrict error codes to safe, bounded static identifiers.
 
