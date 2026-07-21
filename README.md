@@ -8,45 +8,22 @@ CodeScope is a planned local-first semantic codebase search developer tool. When
 
 ### 1.1 Project Status
 * **Sprint 0 Foundation:** Baseline project structure, continuous integration, CLI foundations, and development environments are merged and complete.
-* **Sprint 1A (Secure Repository Scanner):** Internal secure repository discovery and scanner capability has been fully implemented. Note that the scanner operates as an internal capability and has not yet been exposed via a public CLI command.
-* **Sprint 1B1 (Tree-sitter Parser Foundation):** Tree-sitter parser infrastructure with grammar registry, language adapters, bounded diagnostics, and immutable parse reports. Internal component, not yet wired to scanner or public CLI.
-* **Sprint 1B2 (Symbol Extraction Foundation):** AST-based symbol extraction rules for Python, Java, JavaScript, TypeScript, and TSX files. Internal component, not yet wired to scanner, database, or public CLI.
+* **Sprint 1A (Secure Repository Scanner):** Internal secure repository discovery and scanner capability implemented.
+* **Sprint 1B1 (Tree-sitter Parser Foundation):** Tree-sitter parser infrastructure with grammar registry and language adapters.
+* **Sprint 1B2 (Symbol Extraction Foundation):** AST-based symbol extraction rules for Python, Java, JavaScript, TypeScript, and TSX files.
+* **Sprint 1C (Internal Indexing Pipeline):** Orchestrates internal scanner-reader-parser-symbol extraction pipeline with TOCTOU content verification, path symlink/reparse point validation, and bounded safe reports.
 
-### 1.2 Implemented in Sprint 1A
-* **Secure Root Validation:** Resolves paths canonically and rejects directory symlinks.
-* **Read-only Traversal:** Traverses directory structure safely using `os.scandir` without filesystem side effects.
-* **Mandatory Exclusions:** Strict, case-insensitive exclusion rules for system files, sensitive credentials, and build directories.
-* **Root-Level Ignore Files:** Matches ignore patterns defined in `.gitignore` and `.codescopeignore` using `pathspec`.
-* **Symlink & Reparse Point Rejection:** Skips file and directory symlinks/reparse points to prevent traversal attacks.
-* **Boundary Validation:** Enforces strict boundary checks verifying that target paths do not resolve outside the root.
-* **Extension Filtering:** Supports mapping Python, Java, TypeScript, and JavaScript to their source languages.
-* **Size & Binary Rejection:** Rejects files exceeding a 2 MiB constant limit or containing null bytes.
-* **Descriptor-based Streaming SHA-256 Hashing:** Open descriptor handles are used to compute content fingerprints securely.
-* **Changed-During-Scan Detection:** Multi-stage fstat/lstat nanosecond validation (`st_mtime_ns`) checks for TOCTOU modifications.
-* **Deterministic Domain Reports:** Returns immutable scanned and skipped entries sorted deterministically.
+### 1.2 Implemented in Sprint 1C
+* **Internal Indexing Orchestration:** Scanner -> Reader -> Parser -> Symbol Extractor execution sequence.
+* **Secure Source Reader:** TOCTOU descriptor verification, pre/post fstat/lstat checks, root/parent/file symlink and Windows reparse point fail-closed protection.
+* **Double Hash/Size Reconciliation:** Application-layer reconciliation verifying source bytes match scanner fingerprint before parsing.
+* **Bounded Safe Error Codes:** Strict domain validator (`r"^[a-z][a-z0-9_]{0,63}$"`) guaranteeing raw exception text, absolute paths, or unbounded tracebacks never leak into reports.
+* **Transient Source Byte Security:** Source content bytes are discarded after parsing and symbol extraction; no source code or absolute paths persist in domain reports.
 
-### 1.3 Implemented in Sprint 1B1
-* **Tree-sitter Runtime:** Parses source bytes using the `tree-sitter` library with precompiled grammar wheels.
-* **Grammar Adapters:** Official grammar packages for Python, Java, JavaScript, TypeScript, and TSX.
-* **Bytes-based Parsing:** Source content is parsed as raw bytes without UTF-8 decode requirement.
-* **Immutable Parse Reports:** Domain-level `ParseReport` with diagnostics, content SHA-256, byte length, and root node type.
-* **Bounded Diagnostics:** Maximum 100 diagnostics per parse, iterative traversal, deterministic ordering.
-* **Language/Extension Validation:** Case-insensitive extension matching with consistency enforcement.
-* **Source Redaction:** Raw source bytes are never logged, stored in domain models, or exposed in exceptions.
-
-### 1.4 Implemented in Sprint 1B2
-* **Symbol Extraction Foundation:** Extracts syntactic symbols (classes, interfaces, records, enums, constructors, methods, functions, and components) inside source files.
-* **TSX Component Heuristics:** Employs heuristics to detect PascalCase component function, arrow, and class representations returning JSX.
-* **Bounded Symbol Records:** Traverses ASTs iteratively up to a limit of 5000 symbols, preventing recursion or memory exhaustion crashes.
-* **Immutable Symbol Reports:** Exposes sorted, fully validated symbol records, deduplicating exact duplicate records.
-
-### 1.5 Planned Future Scope (Not Implemented Yet)
-* **Public scan/index/status Commands:** The CLI commands have not been wired to the traversal engine.
-* **Nested `.gitignore` support:** Only root-level ignore lists are supported.
-* **Scanner-to-parser-to-symbol pipeline wiring:** Connecting scanning to extraction.
-* **SQLite catalog database:** Canonical symbol catalog is out-of-scope.
-* **Incremental indexing:** LanceDB and embedding generation are not yet implemented.
-* **Semantic Search & AI synthesis:** Large language model routing is out-of-scope.
+### 1.3 Planned Future Scope (Not Implemented Yet)
+* **Public CLI commands (index / search / status):** CLI remains informational.
+* **SQLite catalog database & persistence:** Canonical index persistence is out-of-scope.
+* **Semantic Search & AI synthesis:** Vector embeddings and LLM routing are out-of-scope.
 
 ---
 

@@ -34,7 +34,15 @@ CodeScope is designed from the ground up to support a local-first, privacy-respe
 * **Visibility Isolation:** Exposure of visibility levels is bounded to a closed enum (`public`, `private`, `protected`, `unknown`). Mismatched or non-extractable visibilities default safely to `unknown`.
 * **Containment Isolation:** Symbol extraction keeps all Tree-sitter syntax nodes strictly within the infrastructure boundary. Domain models receive only pre-validated, immutable value objects.
 
-### 1.4 Windows Reparse Point and Identity Limits
+### 1.4 Implemented in Sprint 1C
+* **Full Path Symlink & Windows Reparse Point Rejection:** Source reader validates every path component—from repository root down through every parent directory component to the final target file—using `lstat()` before resolving. Rejects symlinks and Windows reparse points (`FILE_ATTRIBUTE_REPARSE_POINT`) fail-closed.
+* **Double Reconciliation Integrity:** Verifies file size and SHA-256 hash at descriptor open time, after read completion, and again at the application orchestrator level before invoking the parser. Any mismatch triggers `CHANGED_DURING_INDEX` fail-closed isolation without attempting to parse.
+* **Safe Bounded Error Codes:** Domain layer enforces a strict validator (`r"^[a-z][a-z0-9_]{0,63}$"`, max 64 characters). Prevents raw exception messages, stack traces, path strings, or user data from leaking into error codes.
+* **Absolute Path Sanitization:** No absolute filesystem paths are stored in domain reports or records. Reports store only POSIX relative paths.
+* **Transient Source Byte Isolation:** Source bytes are held transiently during reading, parsing, and symbol extraction, then discarded. Domain reports store only SHA-256 digests and symbol metadata.
+* **Per-File Failure Isolation:** A failure in reading, parsing, or extracting symbols from a single file is caught and recorded as an isolated failure record (`parse_failed`, `read_failed`, `symbol_extraction_failed`). Unrelated files continue indexing without pipeline abort.
+
+### 1.5 Windows Reparse Point and Identity Limits
 On Windows platforms, filesystem device/inode values (`st_dev` and `st_ino`) may not always be populated or unique depending on the underlying drive type (e.g., FAT32 or certain virtual mounts). To compensate, CodeScope queries Windows file attributes on all stats (`st_file_attributes`) and checks for the reparse point flag (`FILE_ATTRIBUTE_REPARSE_POINT`). Any file marked with this attribute is skipped to prevent directory junctions or symlink bypasses.
 
 ---
